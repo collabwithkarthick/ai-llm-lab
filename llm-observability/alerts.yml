@@ -1,0 +1,27 @@
+groups:
+  - name: llm-observability
+    rules:
+      - alert: LLMTokenCostSpike
+        expr: sum(increase(llm_cost_usd_total[5m])) > 0.01
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: LLM token cost exceeded $0.01 in five minutes
+          description: Check token volume, model selection, and recent RAG traces.
+
+      - alert: RAGHighErrorRate
+        expr: |
+          (
+            sum(increase(rag_requests_total{status="error"}[5m]))
+            /
+            clamp_min(sum(increase(rag_requests_total[5m])), 1)
+          ) > 0.25
+          and
+          sum(increase(rag_requests_total{status="error"}[5m])) >= 2
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: More than 25% of RAG requests failed
+          description: Inspect failed LLM generation spans in Jaeger.
